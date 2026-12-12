@@ -1,16 +1,16 @@
 part of '../json_to_arb.dart';
 
-/// Reads all JSON files for a language and returns combined content
-Map<String, dynamic> readAllJsonFilesForLanguage(
-  LangaugeModel language,
-  JsonToArbModel model,
-) {
+Map<String, dynamic> readAllJsonFilesForLanguage(LangaugeModel language, JsonToArbModel model) {
   final Map<String, dynamic> combinedContent = {};
-
+  final sources = {};
   for (var jsonFile in language.jsonFiles) {
     try {
       final fileContent = readAndProcessJsonFile(jsonFile, model);
-      combinedContent.addAll(fileContent);
+      for (var entry in fileContent.entries) {
+        combinedContent.putUnique(entry.key, entry.value, 'in ${jsonFile.path}, already from ${sources[entry.key]}');
+
+        sources[entry.key] = jsonFile.path;
+      }
     } on SkipFileException {
       continue;
     }
@@ -19,21 +19,12 @@ Map<String, dynamic> readAllJsonFilesForLanguage(
   return combinedContent;
 }
 
-/// Reads and processes JSON file content with error handling.
-///
-/// Returns the processed content as a map with string keys and dynamic values.
-Map<String, dynamic> readAndProcessJsonFile(
-  File jsonFile,
-  JsonToArbModel model,
-) {
+Map<String, dynamic> readAndProcessJsonFile(File jsonFile, JsonToArbModel model) {
   try {
-    // Read file content
     final fileContent = jsonFile.readAsStringSync();
 
-    // Use the error handler, skip file if needed
     handleJsonFileErrors(fileContent, jsonFile.path);
 
-    // Build a source-relative path then remove the locale segment if present.
     final normalizedSource = model.source.replaceAll('\\', '/');
     final normalizedPath = jsonFile.path.replaceAll('\\', '/');
 
@@ -45,18 +36,13 @@ Map<String, dynamic> readAndProcessJsonFile(
       relativePath = relativePath.substring(1);
     }
 
-    final parts = relativePath
-        .split('/')
-        .where((part) => part.isNotEmpty)
-        .toList();
+    final parts = relativePath.split('/').where((part) => part.isNotEmpty).toList();
     if (parts.isNotEmpty && model.locales.contains(parts.first)) {
       parts.removeAt(0);
     }
 
     if (parts.isEmpty) {
-      throw JsonToArbException(
-        'Could not derive key prefix from path: ${jsonFile.path}',
-      );
+      throw JsonToArbException('Could not derive key prefix from path: ${jsonFile.path}');
     }
 
     String fileName = parts.first.replaceAll('.json', '').replaceAll('.', '');
@@ -67,38 +53,47 @@ Map<String, dynamic> readAndProcessJsonFile(
       fileName += capitalized;
     }
 
-    // Parse JSON content
     final Map<String, dynamic> jsonMap = jsonDecode(fileContent);
 
-    // Flatten the JSON with filename prefix
     final flattenedJson = flattenJson(jsonMap, parentKey: fileName);
+    checkOrphanMetadata(flattenedJson, jsonFile.path);
 
     return flattenedJson;
   } on SkipFileException {
     Logger.warning('Skipping file due to previous error: ${jsonFile.path}');
     rethrow;
   } catch (e) {
-    throw JsonToArbException(
-      'Failed to read and process file ${jsonFile.path}: $e',
-    );
+    throw JsonToArbException('Failed to read and process file ${jsonFile.path}: $e');
   }
 }
 
-Map<String, dynamic> flattenJson(
-  Map<String, dynamic> json, {
-  String parentKey = '',
-}) {
+String joinKey(String parent, String key) => parent.isEmpty ? key : '$parent${key[0].toUpperCase()}${key.substring(1)}';
+
+Map<String, dynamic> flattenJson(Map<String, dynamic> json, {String parentKey = ''}) {
   final Map<String, dynamic> result = {};
 
   json.forEach((key, value) {
-    final keyUpperFirstChar = key[0].toUpperCase() + key.substring(1);
-    final newKey = parentKey.isEmpty ? key : '$parentKey$keyUpperFirstChar';
+    if (key.startsWith('@@')) return;
+    if (key.startsWith('@')) {
+      result['@${joinKey(parentKey, key.substring(1))}'] = value;
+      return;
+    }
+
+    final newKey = joinKey(parentKey, key);
     if (value is Map<String, dynamic>) {
-      result.addAll(flattenJson(value, parentKey: newKey));
+      flattenJson(value, parentKey: newKey).forEach((k, v) => result.putUnique(k, v, 'nested under "$key"'));
     } else {
-      result[newKey] = value;
+      result.putUnique(newKey, value, 'key "$key"');
     }
   });
 
   return result;
+}
+
+void checkOrphanMetadata(Map<String, dynamic> flat, String filePath) {
+  for (final key in flat.keys.where((k) => k.startsWith('@'))) {
+    if (!flat.containsKey(key.substring(1))) {
+      throw JsonToArbException('Metadata "$key" has no matching key in $filePath');
+    }
+  }
 }

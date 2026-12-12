@@ -13,6 +13,7 @@ part 'utils/configuration.dart';
 part 'utils/convert_jsons_to_one_arb.dart';
 part 'utils/files_existing_checker.dart';
 part 'utils/file_reader.dart';
+part 'utils/extensions/put_unique.dart';
 part 'exceptions/exceptions.dart';
 part 'package:json_to_arb/constants/keys.dart';
 part 'utils/consistancy_checker.dart';
@@ -33,10 +34,7 @@ void main(List<String> arguments) {
 
 /// Runs the conversion a single time (original behavior).
 void _runOnce() {
-  final languages = getLanguages(
-    _jsonToArbModel.source,
-    _jsonToArbModel.locales,
-  );
+  final languages = getLanguages(_jsonToArbModel.source, _jsonToArbModel.locales);
 
   convertJsonsToOneArb(languages);
 
@@ -52,9 +50,7 @@ void _runWatch() {
   final watcher = DirectoryWatcher(_jsonToArbModel.source);
   Timer? debounce;
 
-  stdout.writeln(
-    'json_to_arb: watching "${_jsonToArbModel.source}" for changes...',
-  );
+  stdout.writeln('json_to_arb: watching "${_jsonToArbModel.source}" for changes...');
   _runOnce(); // run once immediately on startup
 
   watcher.events.listen((event) {
@@ -62,9 +58,7 @@ void _runWatch() {
 
     debounce?.cancel();
     debounce = Timer(const Duration(milliseconds: 200), () {
-      stdout.writeln(
-        'json_to_arb: change detected (${event.path}), regenerating...',
-      );
+      stdout.writeln('json_to_arb: change detected (${event.path}), regenerating...');
       try {
         _runOnce();
         stdout.writeln('json_to_arb: done.');
