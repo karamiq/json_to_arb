@@ -25,11 +25,11 @@ void main() {
       expect(names(files), ['app.json', 'home.json']);
     });
 
-    test('throws when the locale folder does not exist', () {
+    test('missing locale folder throws JsonToArbException', () {
       expect(
         () => getJsonFiles(dir.path, 'fr'),
         throwsA(
-          isA<Exception>().having(
+          isA<JsonToArbException>().having(
             (e) => e.toString(),
             'message',
             contains('Directory not found'),

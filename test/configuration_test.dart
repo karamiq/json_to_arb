@@ -72,20 +72,34 @@ json_to_arb:
       expect(config().logging, isFalse);
     });
 
+    // Errors are thrown, not printed: main prints each one once.
+    Object? configError(List<String> printed) {
+      Object? error;
+      printed.addAll(
+        capturePrints(() {
+          try {
+            config();
+          } catch (e) {
+            error = e;
+          }
+        }),
+      );
+      return error;
+    }
+
     test('fails when the json_to_arb section is missing', () {
       writeFile(dir, 'pubspec.yaml', 'name: app\n');
 
-      late Object error;
-      final lines = capturePrints(() {
-        try {
-          config();
-        } catch (e) {
-          error = e;
-        }
-      });
-
-      expect(error, contains('Include "json_to_arb" section'));
-      expect(stripAnsi(lines.single), contains('Missing "json_to_arb"'));
+      final printed = <String>[];
+      expect(
+        configError(printed),
+        isA<JsonToArbException>().having(
+          (e) => e.message,
+          'message',
+          contains('Missing "json_to_arb" section'),
+        ),
+      );
+      expect(printed, isEmpty);
     });
 
     for (final key in ['source', 'output', 'locales']) {
@@ -97,17 +111,16 @@ json_to_arb:
             .join('\n');
         writeFile(dir, 'pubspec.yaml', yaml);
 
-        late Object error;
-        final lines = capturePrints(() {
-          try {
-            config();
-          } catch (e) {
-            error = e;
-          }
-        });
-
-        expect(error, contains('Include "$key" key'));
-        expect(stripAnsi(lines.single), contains('Missing "$key" key'));
+        final printed = <String>[];
+        expect(
+          configError(printed),
+          isA<JsonToArbException>().having(
+            (e) => e.message,
+            'message',
+            contains('Missing "$key" key'),
+          ),
+        );
+        expect(printed, isEmpty);
       });
     }
   });

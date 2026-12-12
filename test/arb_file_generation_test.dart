@@ -36,6 +36,9 @@ void main() {
   });
 
   test('throws on orphan metadata', () {
-    expect(() => checkOrphanMetadata({'@homeGreting': {}}, 'home.json'), throwsA(isA<JsonToArbException>()));
+    expect(
+      () => checkOrphanMetadata({'@homeGreting': {}}),
+      throwsA(isA<JsonToArbException>()),
+    );
   });
 }

@@ -6,21 +6,24 @@ JsonToArbModel config() {
   final pubspecYaml = getYamlFileFromPubspec();
 
   // check if the required section exists
-  if (pubspecYaml[Keys.jsonToArb] == null) {
-    Logger.error('[ERROR] Missing "${Keys.jsonToArb}" section in pubspec.yaml');
-    throw 'Include "${Keys.jsonToArb}" section in pubspec.yaml';
+  final section = pubspecYaml[Keys.jsonToArb];
+  if (section == null) {
+    throw JsonToArbException(
+      'Missing "${Keys.jsonToArb}" section in pubspec.yaml',
+    );
   }
-  if (pubspecYaml[Keys.jsonToArb][Keys.source] == null) {
-    Logger.error('[ERROR] Missing "${Keys.source}" key in "${Keys.jsonToArb}" section of pubspec.yaml');
-    throw 'Include "${Keys.source}" key in "${Keys.jsonToArb}" section of pubspec.yaml';
+  if (section is! YamlMap) {
+    throw JsonToArbException(
+      '"${Keys.jsonToArb}" in pubspec.yaml must contain the options '
+      '"${Keys.source}", "${Keys.output}" and "${Keys.locales}"',
+    );
   }
-  if (pubspecYaml[Keys.jsonToArb][Keys.output] == null) {
-    Logger.error('[ERROR] Missing "${Keys.output}" key in "${Keys.jsonToArb}" section of pubspec.yaml');
-    throw 'Include "${Keys.output}" key in "${Keys.jsonToArb}" section of pubspec.yaml';
+  for (final key in [Keys.source, Keys.output, Keys.locales]) {
+    if (section[key] == null) {
+      throw JsonToArbException(
+        'Missing "$key" key in "${Keys.jsonToArb}" section of pubspec.yaml',
+      );
+    }
   }
-  if (pubspecYaml[Keys.jsonToArb][Keys.locales] == null) {
-    Logger.error('[ERROR] Missing "${Keys.locales}" key in "${Keys.jsonToArb}" section of pubspec.yaml');
-    throw 'Include "${Keys.locales}" key in "${Keys.jsonToArb}" section of pubspec.yaml';
-  }
-  return JsonToArbModel.fromYaml(pubspecYaml[Keys.jsonToArb]);
+  return JsonToArbModel.fromYaml(section);
 }

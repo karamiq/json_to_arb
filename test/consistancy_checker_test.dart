@@ -18,10 +18,9 @@ void main() {
     );
   });
 
-  String run(List<LangaugeModel> languages) =>
-      capturePrints(() => consistancyChecker(languages, model))
-          .map(stripAnsi)
-          .join('\n');
+  String run(List<LangaugeModel> languages) => capturePrints(
+    () => consistancyChecker(languages, model),
+  ).map(stripAnsi).join('\n');
 
   test('logs info and stops when there are no languages', () {
     expect(run([]), contains('No languages found for consistency check.'));
@@ -29,12 +28,18 @@ void main() {
 
   test('reports success when keys match and values are unique', () {
     final output = run([
-      LangaugeModel(code: 'en', jsonFiles: [
-        writeFile(dir, 'en/app.json', {'a': 'One', 'b': 'Two'}),
-      ]),
-      LangaugeModel(code: 'ar', jsonFiles: [
-        writeFile(dir, 'ar/app.json', {'a': 'Wahid', 'b': 'Ithnan'}),
-      ]),
+      LangaugeModel(
+        code: 'en',
+        jsonFiles: [
+          writeFile(dir, 'en/app.json', {'a': 'One', 'b': 'Two'}),
+        ],
+      ),
+      LangaugeModel(
+        code: 'ar',
+        jsonFiles: [
+          writeFile(dir, 'ar/app.json', {'a': 'Wahid', 'b': 'Ithnan'}),
+        ],
+      ),
     ]);
 
     expect(output, isNot(contains('[ERROR]')));
@@ -46,12 +51,18 @@ void main() {
 
   test('reports keys missing from or extra in a language', () {
     final output = run([
-      LangaugeModel(code: 'en', jsonFiles: [
-        writeFile(dir, 'en/app.json', {'a': 'One', 'b': 'Two'}),
-      ]),
-      LangaugeModel(code: 'ar', jsonFiles: [
-        writeFile(dir, 'ar/app.json', {'a': 'Wahid', 'c': 'Thalatha'}),
-      ]),
+      LangaugeModel(
+        code: 'en',
+        jsonFiles: [
+          writeFile(dir, 'en/app.json', {'a': 'One', 'b': 'Two'}),
+        ],
+      ),
+      LangaugeModel(
+        code: 'ar',
+        jsonFiles: [
+          writeFile(dir, 'ar/app.json', {'a': 'Wahid', 'c': 'Thalatha'}),
+        ],
+      ),
     ]);
 
     expect(output, contains('Language "ar" missing: appB'));
@@ -60,12 +71,18 @@ void main() {
 
   test('uses the first language as the reference', () {
     final output = run([
-      LangaugeModel(code: 'ar', jsonFiles: [
-        writeFile(dir, 'ar/app.json', {'a': 'Wahid'}),
-      ]),
-      LangaugeModel(code: 'en', jsonFiles: [
-        writeFile(dir, 'en/app.json', {'a': 'One', 'b': 'Two'}),
-      ]),
+      LangaugeModel(
+        code: 'ar',
+        jsonFiles: [
+          writeFile(dir, 'ar/app.json', {'a': 'Wahid'}),
+        ],
+      ),
+      LangaugeModel(
+        code: 'en',
+        jsonFiles: [
+          writeFile(dir, 'en/app.json', {'a': 'One', 'b': 'Two'}),
+        ],
+      ),
     ]);
 
     expect(output, contains('Language "en" extra: appB'));
@@ -74,10 +91,13 @@ void main() {
 
   test('reports duplicate values within a language, across files', () {
     final output = run([
-      LangaugeModel(code: 'en', jsonFiles: [
-        writeFile(dir, 'en/app.json', {'ok': 'OK', 'cancel': 'Cancel'}),
-        writeFile(dir, 'en/dialog.json', {'confirm': ' OK '}),
-      ]),
+      LangaugeModel(
+        code: 'en',
+        jsonFiles: [
+          writeFile(dir, 'en/app.json', {'ok': 'OK', 'cancel': 'Cancel'}),
+          writeFile(dir, 'en/dialog.json', {'confirm': ' OK '}),
+        ],
+      ),
     ]);
 
     expect(output, contains('DUPLICATES - EN'));
@@ -87,11 +107,14 @@ void main() {
     expect(output, isNot(contains('No duplicate values found.')));
   });
 
-  test('ignores empty and non-string values when looking for duplicates', () {
+  test('ignores empty values when looking for duplicates', () {
     final output = run([
-      LangaugeModel(code: 'en', jsonFiles: [
-        writeFile(dir, 'en/app.json', {'a': '', 'b': '  ', 'c': 1, 'd': 1}),
-      ]),
+      LangaugeModel(
+        code: 'en',
+        jsonFiles: [
+          writeFile(dir, 'en/app.json', {'a': '', 'b': '  ', 'c': ''}),
+        ],
+      ),
     ]);
 
     expect(output, contains('No duplicates in en'));

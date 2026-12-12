@@ -9,13 +9,19 @@ void main() {
 
   setUp(() {
     root = Directory.systemTemp.createTempSync('json_to_arb_dup_');
-    model = JsonToArbModel(source: root.path, output: '${root.path}/out', locales: ['en'], logging: false);
+    model = JsonToArbModel(
+      source: root.path,
+      output: '${root.path}/out',
+      locales: ['en'],
+      logging: false,
+    );
   });
 
   tearDown(() => root.deleteSync(recursive: true));
 
   File writeJson(String relativePath, String content) {
-    final file = File('${root.path}/$relativePath')..createSync(recursive: true);
+    final file = File('${root.path}/$relativePath')
+      ..createSync(recursive: true);
     file.writeAsStringSync(content);
     return file;
   }
@@ -43,6 +49,9 @@ void main() {
 
     final result = readAllJsonFilesForLanguage(language, model);
 
-    expect(result, {'authLoginTitle': 'Sign in', 'authSignupTitle': 'Create account'});
+    expect(result, {
+      'authLoginTitle': 'Sign in',
+      'authSignupTitle': 'Create account',
+    });
   });
 }

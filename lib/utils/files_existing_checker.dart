@@ -1,4 +1,5 @@
 part of '../json_to_arb.dart';
+
 // this feature is not used currently but will be used in the future
 // to check for missing files across different languages
 

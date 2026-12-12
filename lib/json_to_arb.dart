@@ -25,16 +25,27 @@ final _jsonToArbModel = config();
 void main(List<String> arguments) {
   final watchMode = arguments.contains('--watch') || arguments.contains('-w');
 
-  if (watchMode) {
-    _runWatch();
-  } else {
-    _runOnce();
+  // The only exit point: every error is printed as one line, exit code 1.
+  try {
+    if (watchMode) {
+      _runWatch();
+    } else {
+      _runOnce();
+    }
+  } catch (e) {
+    stderr.writeln(
+      e is JsonToArbException ? e : JsonToArbException('Unexpected error: $e'),
+    );
+    exit(1);
   }
 }
 
 /// Runs the conversion a single time (original behavior).
 void _runOnce() {
-  final languages = getLanguages(_jsonToArbModel.source, _jsonToArbModel.locales);
+  final languages = getLanguages(
+    _jsonToArbModel.source,
+    _jsonToArbModel.locales,
+  );
 
   convertJsonsToOneArb(languages);
 
@@ -50,7 +61,9 @@ void _runWatch() {
   final watcher = DirectoryWatcher(_jsonToArbModel.source);
   Timer? debounce;
 
-  stdout.writeln('json_to_arb: watching "${_jsonToArbModel.source}" for changes...');
+  stdout.writeln(
+    'json_to_arb: watching "${_jsonToArbModel.source}" for changes...',
+  );
   _runOnce(); // run once immediately on startup
 
   watcher.events.listen((event) {
@@ -58,7 +71,9 @@ void _runWatch() {
 
     debounce?.cancel();
     debounce = Timer(const Duration(milliseconds: 200), () {
-      stdout.writeln('json_to_arb: change detected (${event.path}), regenerating...');
+      stdout.writeln(
+        'json_to_arb: change detected (${event.path}), regenerating...',
+      );
       try {
         _runOnce();
         stdout.writeln('json_to_arb: done.');

@@ -1,0 +1,9 @@
+# .pubignore replaces .gitignore when publishing, so repeat its entries here.
+AGENTS.md
+TEST_REPORT*.md
+build/
+.dart_tool/
+.vscode/
+.idea/
+*.iml
+/pubspec.lock

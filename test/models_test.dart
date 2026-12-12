@@ -22,14 +22,16 @@ void main() {
     });
 
     test('fromYaml reads every field', () {
-      final yaml = loadYaml('''
+      final yaml =
+          loadYaml('''
 source: lib/l10n
 output: lib/l10n/app_arb
 logging: false
 locales:
   - en
   - ar
-''') as YamlMap;
+''')
+              as YamlMap;
 
       final model = JsonToArbModel.fromYaml(yaml);
 
@@ -40,11 +42,13 @@ locales:
     });
 
     test('fromYaml defaults logging to true when it is missing', () {
-      final yaml = loadYaml('''
+      final yaml =
+          loadYaml('''
 source: a
 output: b
 locales: [en]
-''') as YamlMap;
+''')
+              as YamlMap;
 
       expect(JsonToArbModel.fromYaml(yaml).logging, isTrue);
     });
@@ -57,6 +61,24 @@ locales: [en]
       locales.add('fr');
       expect(locales, ['en', 'fr']);
     });
+
+    for (final logging in ['"yes"', 'true  // Automatically true']) {
+      test('logging must be a bool: logging: $logging', () {
+        final yaml =
+            loadYaml('source: a\noutput: b\nlocales: [en]\nlogging: $logging')
+                as YamlMap;
+        expect(
+          () => JsonToArbModel.fromYaml(yaml),
+          throwsA(
+            isA<JsonToArbException>().having(
+              (e) => e.message,
+              'message',
+              contains('"logging" must be true or false'),
+            ),
+          ),
+        );
+      });
+    }
   });
 
   group('LangaugeModel', () {

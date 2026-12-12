@@ -34,13 +34,34 @@ class JsonToArbModel {
   });
 
   /// Creates a JsonToArbModel from YAML configuration.
+  /// Throws [JsonToArbException] naming the option when a value has the
+  /// wrong type, e.g. `logging: true  // comment` (YAML comments use `#`).
   factory JsonToArbModel.fromYaml(YamlMap yaml) {
+    final source = yaml[Keys.source];
+    final output = yaml[Keys.output];
+    final locales = yaml[Keys.locales];
+    final logging = yaml[Keys.logging] ?? true;
+
+    if (source is! String) _wrongType(Keys.source, 'a path', source);
+    if (output is! String) _wrongType(Keys.output, 'a path', output);
+    if (locales is! List || locales.any((l) => l is! String)) {
+      _wrongType(Keys.locales, 'a list of locale codes', locales);
+    }
+    if (logging is! bool) _wrongType(Keys.logging, 'true or false', logging);
+
     return JsonToArbModel(
-      source: yaml[Keys.source],
-      output: yaml[Keys.output],
-      locales: List<String>.from(yaml[Keys.locales]),
-      logging: yaml[Keys.logging] ?? true,
+      source: source,
+      output: output,
+      locales: List<String>.from(locales),
+      logging: logging,
       //  fileNameCase: FileNameCase.fromYaml(yaml[Keys.fileNameCase]),
+    );
+  }
+
+  static Never _wrongType(String key, String expected, Object? value) {
+    final shown = value is String ? '"$value"' : '$value';
+    throw JsonToArbException(
+      '"$key" must be $expected, got ${value.runtimeType}: $shown',
     );
   }
 }

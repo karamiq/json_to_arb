@@ -17,25 +17,29 @@ void convertJsonsToOneArb(List<LangaugeModel> languages) {
       Logger.success('Generated ARB file: $arbFileName');
     }
     Logger.success('All ARB files generated successfully.');
-  } catch (e, stack) {
-    throw JsonToArbException('Failed to convert JSON to ARB: $e\n$stack');
+  } on JsonToArbException {
+    rethrow; // already a complete message
+  } catch (e) {
+    throw JsonToArbException('Failed to convert JSON to ARB: $e');
   }
 }
 
 /// Handles JSON file content errors: empty, malformed, or wrong root type.
+/// The messages don't name the file: the caller adds the path.
 void handleJsonFileErrors(String fileContent, String filePath) {
   if (fileContent.trim().isEmpty) {
-    throw SkipFileException('[ERROR] JSON file is empty, skipping: $filePath');
+    throw SkipFileException('JSON file is empty, skipping: $filePath');
   }
+  final Object? decoded;
   try {
-    final dynamic decoded = jsonDecode(fileContent);
-    if (decoded is! Map<String, dynamic>) {
-      throw FormatException('[ERROR] JSON root is not a Map: $filePath');
-    }
-  } catch (e) {
-    if (e is SkipFileException) rethrow;
+    decoded = jsonDecode(fileContent);
+  } on FormatException catch (e) {
+    final at = e.offset == null ? '' : ' (at character ${e.offset! + 1})';
+    throw FormatException('Invalid JSON: ${e.message}$at');
+  }
+  if (decoded is! Map<String, dynamic>) {
     throw FormatException(
-      '[ERROR] Failed to parse JSON in file: $filePath\n$e',
+      'The JSON root must be an object, got ${decoded.runtimeType}',
     );
   }
 }
