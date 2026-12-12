@@ -1,0 +1,4 @@
+# The library reads its config from the current working directory, so some
+# tests change Directory.current. That is shared by every test file running in
+# the same process, so run the files one at a time.
+concurrency: 1

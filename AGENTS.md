@@ -8,8 +8,8 @@ Project notes for future agents working in this repository.
 - Preserve existing naming, logging style, and file structure unless a change requires otherwise.
 
 ## Useful Commands
-- `flutter pub get`
-- `flutter test`
+- `dart pub get`
+- `dart test`
 - `dart run bin/json_to_arb.dart` if you need to exercise the CLI manually
 
 ## Behavior Notes
