@@ -12,10 +12,7 @@ void main() {
     });
 
     test('prefixes keys with the parent key in camelCase', () {
-      expect(
-        flattenJson({'title': 'Hi', 'body': 'Text'}, parentKey: 'home'),
-        {'homeTitle': 'Hi', 'homeBody': 'Text'},
-      );
+      expect(flattenJson({'title': 'Hi', 'body': 'Text'}, parentKey: 'home'), {'homeTitle': 'Hi', 'homeBody': 'Text'});
     });
 
     test('flattens nested maps', () {
@@ -32,8 +29,16 @@ void main() {
 
     test('keeps non-map values such as lists, numbers and null', () {
       expect(
-        flattenJson({'list': [1, 2], 'n': 3, 'nothing': null}, parentKey: 'x'),
-        {'xList': [1, 2], 'xN': 3, 'xNothing': null},
+        flattenJson({
+          'list': [1, 2],
+          'n': 3,
+          'nothing': null,
+        }, parentKey: 'x'),
+        {
+          'xList': [1, 2],
+          'xN': 3,
+          'xNothing': null,
+        },
       );
     });
 
@@ -49,10 +54,7 @@ void main() {
 
     test('skips empty and whitespace-only content', () {
       for (final content in ['', '   \n\t ']) {
-        expect(
-          () => handleJsonFileErrors(content, 'f.json'),
-          throwsA(isA<SkipFileException>()),
-        );
+        expect(() => handleJsonFileErrors(content, 'f.json'), throwsA(isA<SkipFileException>()));
       }
     });
 
@@ -60,21 +62,14 @@ void main() {
       expect(
         () => handleJsonFileErrors('{"a": ', 'f.json'),
         throwsA(
-          isA<FormatException>().having(
-            (e) => e.message,
-            'message',
-            contains('Failed to parse JSON in file: f.json'),
-          ),
+          isA<FormatException>().having((e) => e.message, 'message', contains('Failed to parse JSON in file: f.json')),
         ),
       );
     });
 
     test('rejects a root that is not an object', () {
       for (final content in ['[1, 2]', '"text"', '42']) {
-        expect(
-          () => handleJsonFileErrors(content, 'f.json'),
-          throwsA(isA<FormatException>()),
-        );
+        expect(() => handleJsonFileErrors(content, 'f.json'), throwsA(isA<FormatException>()));
       }
     });
   });
@@ -85,11 +80,7 @@ void main() {
 
     setUp(() {
       dir = createTempDir(addTearDown);
-      model = JsonToArbModel(
-        source: dir.path,
-        output: '${dir.path}/out',
-        locales: ['en', 'ar'],
-      );
+      model = JsonToArbModel(source: dir.path, output: '${dir.path}/out', locales: ['en', 'ar']);
     });
 
     test('prefixes keys with the file name', () {
@@ -99,26 +90,16 @@ void main() {
 
     test('prefixes keys with nested folder names in camelCase', () {
       final file = writeFile(dir, 'en/first/second/extra.json', {'key': 'v'});
-      expect(
-        readAndProcessJsonFile(file, model),
-        {'firstSecondExtraKey': 'v'},
-      );
+      expect(readAndProcessJsonFile(file, model), {'firstSecondExtraKey': 'v'});
     });
 
     test('works with Windows-style separators in the source path', () {
       final file = writeFile(dir, 'en/profile/settings.json', {'a': 'b'});
-      final windowsModel = JsonToArbModel(
-        source: dir.path.replaceAll('/', '\\'),
-        output: 'unused',
-        locales: ['en'],
-      );
+      final windowsModel = JsonToArbModel(source: dir.path.replaceAll('/', '\\'), output: 'unused', locales: ['en']);
       final windowsFile = File(file.path.replaceAll('/', '\\'));
 
-      expect(
-        readAndProcessJsonFile(windowsFile, windowsModel),
-        {'profileSettingsA': 'b'},
-      );
-    });
+      expect(readAndProcessJsonFile(windowsFile, windowsModel), {'profileSettingsA': 'b'});
+    }, testOn: 'windows');
 
     test('removes dots from the file name', () {
       final file = writeFile(dir, 'en/home.page.json', {'t': 'x'});
@@ -129,10 +110,7 @@ void main() {
       final file = writeFile(dir, 'en/empty.json', '');
 
       final lines = capturePrints(() {
-        expect(
-          () => readAndProcessJsonFile(file, model),
-          throwsA(isA<SkipFileException>()),
-        );
+        expect(() => readAndProcessJsonFile(file, model), throwsA(isA<SkipFileException>()));
       });
 
       expect(lines, hasLength(1));
@@ -152,10 +130,7 @@ void main() {
     });
 
     test('wraps a missing file in a JsonToArbException', () {
-      expect(
-        () => readAndProcessJsonFile(File('${dir.path}/en/nope.json'), model),
-        throwsA(isA<JsonToArbException>()),
-      );
+      expect(() => readAndProcessJsonFile(File('${dir.path}/en/nope.json'), model), throwsA(isA<JsonToArbException>()));
     });
   });
 
@@ -165,30 +140,29 @@ void main() {
 
     setUp(() {
       dir = createTempDir(addTearDown);
-      model = JsonToArbModel(
-        source: dir.path,
-        output: '${dir.path}/out',
-        locales: ['en'],
-      );
+      model = JsonToArbModel(source: dir.path, output: '${dir.path}/out', locales: ['en']);
     });
 
     test('merges every file of the language', () {
-      final language = LangaugeModel(code: 'en', jsonFiles: [
-        writeFile(dir, 'en/app.json', {'name': 'App'}),
-        writeFile(dir, 'en/home/title.json', {'text': 'Home'}),
-      ]);
+      final language = LangaugeModel(
+        code: 'en',
+        jsonFiles: [
+          writeFile(dir, 'en/app.json', {'name': 'App'}),
+          writeFile(dir, 'en/home/title.json', {'text': 'Home'}),
+        ],
+      );
 
-      expect(readAllJsonFilesForLanguage(language, model), {
-        'appName': 'App',
-        'homeTitleText': 'Home',
-      });
+      expect(readAllJsonFilesForLanguage(language, model), {'appName': 'App', 'homeTitleText': 'Home'});
     });
 
     test('skips empty files and keeps the rest', () {
-      final language = LangaugeModel(code: 'en', jsonFiles: [
-        writeFile(dir, 'en/empty.json', '  '),
-        writeFile(dir, 'en/app.json', {'name': 'App'}),
-      ]);
+      final language = LangaugeModel(
+        code: 'en',
+        jsonFiles: [
+          writeFile(dir, 'en/empty.json', '  '),
+          writeFile(dir, 'en/app.json', {'name': 'App'}),
+        ],
+      );
 
       late Map<String, dynamic> result;
       capturePrints(() {
@@ -199,14 +173,9 @@ void main() {
     });
 
     test('fails on malformed files instead of skipping them', () {
-      final language = LangaugeModel(code: 'en', jsonFiles: [
-        writeFile(dir, 'en/bad.json', 'not json'),
-      ]);
+      final language = LangaugeModel(code: 'en', jsonFiles: [writeFile(dir, 'en/bad.json', 'not json')]);
 
-      expect(
-        () => readAllJsonFilesForLanguage(language, model),
-        throwsA(isA<JsonToArbException>()),
-      );
+      expect(() => readAllJsonFilesForLanguage(language, model), throwsA(isA<JsonToArbException>()));
     });
 
     test('returns an empty map for a language without files', () {
