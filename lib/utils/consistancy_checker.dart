@@ -15,37 +15,27 @@ void consistancyChecker(List<LangaugeModel> languages, JsonToArbModel model) {
 /// Compares each language against the first one as a reference
 /// Logs any missing or extra keys found
 void _checkMissingKeys(List<LangaugeModel> languages, JsonToArbModel model) {
-  final referenceKeys = readAllJsonFilesForLanguage(
-    languages.first,
-    model,
-  ).keys.toSet();
+  final referenceKeys = readAllJsonFilesForLanguage(languages.first, model).keys.toSet();
 
   for (var language in languages.skip(1)) {
-    final currentKeys = readAllJsonFilesForLanguage(
-      language,
-      model,
-    ).keys.toSet();
+    final currentKeys = readAllJsonFilesForLanguage(language, model).keys.toSet();
 
-    final missingKeys = referenceKeys.difference(currentKeys);
-    final extraKeys = currentKeys.difference(referenceKeys);
+    var missingKeys = referenceKeys.difference(currentKeys);
+    var extraKeys = currentKeys.difference(referenceKeys);
+
+    missingKeys = missingKeys.where((k) => !k.startsWith('@')).toSet();
+    extraKeys = extraKeys.where((k) => !k.startsWith('@')).toSet();
 
     if (missingKeys.isNotEmpty) {
-      Logger.error(
-        'Language "${language.code}" missing: ${missingKeys.join(', ')}',
-      );
+      Logger.error('Language "${language.code}" missing: ${missingKeys.join(', ')}');
     }
     if (extraKeys.isNotEmpty) {
-      Logger.error(
-        'Language "${language.code}" extra: ${extraKeys.join(', ')}',
-      );
+      Logger.error('Language "${language.code}" extra: ${extraKeys.join(', ')}');
     }
   }
 }
 
-void _checkDuplicateValues(
-  List<LangaugeModel> languages,
-  JsonToArbModel model,
-) {
+void _checkDuplicateValues(List<LangaugeModel> languages, JsonToArbModel model) {
   bool foundDuplicates = false;
 
   for (var language in languages) {
@@ -53,24 +43,20 @@ void _checkDuplicateValues(
 
     for (var jsonFile in language.jsonFiles) {
       try {
-        final fileName = jsonFile.path.split('/').last;
+        final fileName = jsonFile.uri.pathSegments.last;
         final content = readAndProcessJsonFile(jsonFile, model);
 
         content.forEach((key, value) {
           if (value is String && value.trim().isNotEmpty) {
-            valueMap
-                .putIfAbsent(value.trim(), () => [])
-                .add(KeyFileInfo(key, fileName));
+            valueMap.putIfAbsent(value.trim(), () => []).add(KeyFileInfo(key, fileName));
           }
         });
-      } catch (e) {
-        Logger.yellow('Skipping ${jsonFile.path}: $e');
+      } on SkipFileException  {
+        continue;
       }
     }
 
-    final duplicates = Map.fromEntries(
-      valueMap.entries.where((entry) => entry.value.length > 1),
-    );
+    final duplicates = Map.fromEntries(valueMap.entries.where((entry) => entry.value.length > 1));
 
     if (duplicates.isNotEmpty) {
       foundDuplicates = true;
@@ -85,10 +71,7 @@ void _checkDuplicateValues(
   }
 }
 
-void _reportLanguageDuplicates(
-  String languageCode,
-  Map<String, List<KeyFileInfo>> duplicates,
-) {
+void _reportLanguageDuplicates(String languageCode, Map<String, List<KeyFileInfo>> duplicates) {
   Logger.yellow('\n${'=' * 50}');
   Logger.yellow('🔄 DUPLICATES - ${languageCode.toUpperCase()}');
   Logger.yellow('=' * 50);
